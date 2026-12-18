@@ -38,7 +38,7 @@ jobs:
           !contains(github.event.head_commit.message, '[mirror-sync]') &&
           !contains(github.event.head_commit.message, '[skip-mirror]')
         run: |
-          git push --force "https://oauth2:${{ secrets.GL_PAT }}@${{ env.GL_REPO }}" HEAD:refs/heads/main
+          git push --force "https://oauth2:${{ secrets.GL_PAT }}@gitlab.com/BENDER_5000/cuenta-digital-madrid.git" HEAD:refs/heads/main
           echo "Pushed GitHub HEAD to GitLab main."
 
       - name: GitLab -> GitHub (scheduled / manual)
@@ -59,5 +59,5 @@ jobs:
       - name: "Converge: GitHub -> GitLab (scheduled / manual)"
         if: github.event_name != 'push'
         run: |
-          git push --force "https://oauth2:${{ secrets.GL_PAT }}@${{ env.GL_REPO }}" HEAD:refs/heads/main
+          git push --force "https://oauth2:${{ secrets.GL_PAT }}@gitlab.com/BENDER_5000/cuenta-digital-madrid.git" HEAD:refs/heads/main
           echo "Converged GitLab main with GitHub HEAD."
