@@ -38,7 +38,7 @@ jobs:
           !contains(github.event.head_commit.message, '[mirror-sync]') &&
           !contains(github.event.head_commit.message, '[skip-mirror]')
         run: |
-          git push --force "https://oauth2:${{ secrets.GL_PAT }}@gitlab.com/BENDER_5000/cuenta-digital-madrid.git" HEAD:refs/heads/main --follow-tags
+          git push --force "https://oauth2:${{ secrets.GL_PAT }}@gitlab.com/BENDER_5000/cuenta-digital-madrid.git" HEAD:refs/heads/main --tags
           echo "Pushed GitHub HEAD and tags to GitLab."
 
       - name: GitLab -> GitHub (scheduled / manual)
@@ -46,11 +46,12 @@ jobs:
         run: |
           git remote add gl "${{ env.GL_REPO }}" || true
           git fetch gl '+refs/heads/*:refs/remotes/gl/*' --tags || true
+          git push origin --tags || true
           if git rev-parse --verify gl/main >/dev/null 2>&1; then
             if [ -n "$(git log HEAD..gl/main --oneline)" ]; then
               echo "GitLab has new commits. Merging into GitHub..."
               git merge --no-ff gl/main -m "Merge GitLab changes [mirror-sync]"
-              git push origin HEAD:refs/heads/main --follow-tags
+              git push origin HEAD:refs/heads/main --tags
             else
               echo "GitLab has no new commits."
             fi
@@ -59,5 +60,5 @@ jobs:
       - name: "Converge: GitHub -> GitLab (scheduled / manual)"
         if: github.event_name != 'push'
         run: |
-          git push --force "https://oauth2:${{ secrets.GL_PAT }}@gitlab.com/BENDER_5000/cuenta-digital-madrid.git" HEAD:refs/heads/main --follow-tags
+          git push --force "https://oauth2:${{ secrets.GL_PAT }}@gitlab.com/BENDER_5000/cuenta-digital-madrid.git" HEAD:refs/heads/main --tags
           echo "Converged GitLab main and tags with GitHub."
