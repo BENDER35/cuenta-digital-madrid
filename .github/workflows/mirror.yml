@@ -56,7 +56,7 @@ jobs:
             fi
           fi
 
-      - name: Converge: GitHub -> GitLab (scheduled / manual)
+      - name: "Converge: GitHub -> GitLab (scheduled / manual)"
         if: github.event_name != 'push'
         run: |
           git push --force "https://oauth2:${{ secrets.GL_PAT }}@${{ env.GL_REPO }}" HEAD:refs/heads/main
