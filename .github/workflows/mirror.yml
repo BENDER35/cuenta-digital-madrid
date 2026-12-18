@@ -1,0 +1,63 @@
+name: Bidirectional mirror (GitHub <-> GitLab)
+
+# GitHub -> GitLab: on every direct push to main.
+# GitLab -> GitHub: every 15 minutes and on manual dispatch (merges GitLab commits into GitHub).
+# Loop protection: commits merged from GitLab use the marker [mirror-sync], so the
+# push trigger does not mirror them back immediately. Scheduled runs always converge both sides.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GL_REPO: "https://gitlab.com/BENDER_5000/cuenta-digital-madrid.git"
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name "Mirror Bot"
+          git config user.email "mirror-bot@users.noreply.github.com"
+
+      - name: GitHub -> GitLab (direct push only)
+        if: >
+          github.event_name == 'push' &&
+          !contains(github.event.head_commit.message, '[mirror-sync]') &&
+          !contains(github.event.head_commit.message, '[skip-mirror]')
+        run: |
+          git push --force "https://oauth2:${{ secrets.GL_PAT }}@${{ env.GL_REPO }}" HEAD:refs/heads/main
+          echo "Pushed GitHub HEAD to GitLab main."
+
+      - name: GitLab -> GitHub (scheduled / manual)
+        if: github.event_name != 'push'
+        run: |
+          git remote add gl "${{ env.GL_REPO }}" || true
+          git fetch gl main || true
+          if git rev-parse --verify gl/main >/dev/null 2>&1; then
+            if [ -n "$(git log HEAD..gl/main --oneline)" ]; then
+              echo "GitLab has new commits. Merging into GitHub..."
+              git merge --no-ff gl/main -m "Merge GitLab changes [mirror-sync]"
+              git push origin HEAD:refs/heads/main
+            else
+              echo "GitLab has no new commits."
+            fi
+          fi
+
+      - name: Converge: GitHub -> GitLab (scheduled / manual)
+        if: github.event_name != 'push'
+        run: |
+          git push --force "https://oauth2:${{ secrets.GL_PAT }}@${{ env.GL_REPO }}" HEAD:refs/heads/main
+          echo "Converged GitLab main with GitHub HEAD."

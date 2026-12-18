@@ -1,0 +1,15 @@
+image: mcr.microsoft.com/dotnet/sdk:10.0
+
+stages:
+  - check
+
+dotnet-check:
+  stage: check
+  script:
+    - dotnet restore src/windows-dotnet/CuentaDigitalMadrid/CuentaDigitalMadrid.csproj
+    - dotnet build src/windows-dotnet/CuentaDigitalMadrid/CuentaDigitalMadrid.csproj -c Release --no-restore
+    - dotnet run --project src/windows-dotnet/CuentaDigitalMadrid/CuentaDigitalMadrid.csproj -c Release --no-build -- --check
+  rules:
+    # Do not push anything back to GitHub from GitLab CI: the GitHub Actions
+    # workflow handles the reverse direction. This avoids mirror loops.
+    - when: always

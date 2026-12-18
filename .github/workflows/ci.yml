@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  dotnet-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore src/windows-dotnet/CuentaDigitalMadrid/CuentaDigitalMadrid.csproj
+      - name: Build
+        run: dotnet build src/windows-dotnet/CuentaDigitalMadrid/CuentaDigitalMadrid.csproj -c Release --no-restore
+      - name: Self-check
+        run: dotnet run --project src/windows-dotnet/CuentaDigitalMadrid/CuentaDigitalMadrid.csproj -c Release --no-build -- --check
